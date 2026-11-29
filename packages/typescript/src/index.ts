@@ -83,4 +83,15 @@ export {
   type Problem,
 } from './validate.ts';
 
+export {
+  draftEnvelope,
+  detectDrift,
+  renderDrift,
+  type DraftOptions,
+  type DraftReport,
+  type DriftItem,
+  type DriftReport,
+  type ObservedRecord,
+} from './draft.ts';
+
 export const VERSION = '0.2.0';

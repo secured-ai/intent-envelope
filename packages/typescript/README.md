@@ -130,6 +130,26 @@ mailbox list or a SOQL query, is refused, because a query that can reach anythin
 the standing authorization again. Ending a task ends its handle, whatever the user's
 token is still good for.
 
+### Draft an envelope from a week of traffic, then watch for drift
+
+Run Supervisor Check in observe-only mode for seven days, then:
+
+```
+node tools/envelope-draft.mjs draft --records records.ndjson --agent refunds-bot --id refund-desk --purpose "Refund orders the customer can see" --out draft.json
+node tools/envelope-draft.mjs drift --records records.ndjson --envelope refund-desk.json
+```
+
+`draftEnvelope` builds a least-privilege draft from the tools, data and recipients the
+supervisor established, never from what the agent said. A call the supervisor found
+the agent misreporting is left out and listed, so the draft cannot lock in the
+misreporting. The purpose is yours, written by hand; the draft never invents one, and
+nothing applies it. Observed is not intended: read the notes, cut what the purpose
+does not need, and sign it like any other change.
+
+`detectDrift` decides later traffic against the signed envelope with the same
+evaluator that enforces, and lists each tool, data target and recipient that left it,
+with counts and first and last dates.
+
 ### Decide without enforcing
 
 `check` records a decision and returns it instead of throwing, which is what you want
