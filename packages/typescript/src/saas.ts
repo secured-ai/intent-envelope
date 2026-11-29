@@ -47,7 +47,13 @@ export type Reader = (path: string, query?: Record<string, string>) => Promise<R
 /** How far up a folder tree to walk before giving up. Deeper trees are refused, not guessed. */
 export const MAX_DEPTH = 32;
 
-const at = (path: string, re: RegExp) => re.exec(path.replace(/\/+$/, ''));
+function trimSlashes(path: string): string {
+  // A loop rather than /\/+$/, which backtracks badly on a long run of slashes.
+  let end = path.length;
+  while (end > 1 && path.charCodeAt(end - 1) === 47) end--;
+  return path.slice(0, end);
+}
+const at = (path: string, re: RegExp) => (path.length > 2048 ? null : re.exec(trimSlashes(path)));
 const str = (v: unknown) => (typeof v === 'string' && v ? v : undefined);
 
 /**
