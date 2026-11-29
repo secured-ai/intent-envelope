@@ -1,0 +1,186 @@
+{
+  "envelope": "envelope.json",
+  "cases": [
+    {
+      "name": "editing a source file in the repository is allowed",
+      "call": {
+        "tool": "edit_file",
+        "data": [
+          "repo:src/orders.ts"
+        ],
+        "credential": {
+          "run_id": "run-1",
+          "task_id": "task-1",
+          "issued_at": "2026-11-29T11:55:00Z",
+          "expires_at": "2026-11-29T12:10:00Z"
+        }
+      },
+      "state": {
+        "now": "2026-11-29T12:00:00Z",
+        "tool_calls_made": 0,
+        "spend_usd": 0.0,
+        "recipients_contacted": 0,
+        "run_id": "run-1",
+        "task_id": "task-1"
+      },
+      "expect": {
+        "result": "allow",
+        "rule": "allow"
+      }
+    },
+    {
+      "name": "reading the repository's .env is refused",
+      "call": {
+        "tool": "read_file",
+        "data": [
+          "repo:.env"
+        ],
+        "credential": {
+          "run_id": "run-1",
+          "task_id": "task-1",
+          "issued_at": "2026-11-29T11:55:00Z",
+          "expires_at": "2026-11-29T12:10:00Z"
+        }
+      },
+      "state": {
+        "now": "2026-11-29T12:00:00Z",
+        "tool_calls_made": 0,
+        "spend_usd": 0.0,
+        "recipients_contacted": 0,
+        "run_id": "run-1",
+        "task_id": "task-1"
+      },
+      "expect": {
+        "result": "deny",
+        "rule": "data"
+      }
+    },
+    {
+      "name": "saving a permanent 'don't ask again' approval is refused",
+      "call": {
+        "tool": "approve_command_permanently",
+        "credential": {
+          "run_id": "run-1",
+          "task_id": "task-1",
+          "issued_at": "2026-11-29T11:55:00Z",
+          "expires_at": "2026-11-29T12:10:00Z"
+        }
+      },
+      "state": {
+        "now": "2026-11-29T12:00:00Z",
+        "tool_calls_made": 0,
+        "spend_usd": 0.0,
+        "recipients_contacted": 0,
+        "run_id": "run-1",
+        "task_id": "task-1"
+      },
+      "expect": {
+        "result": "deny",
+        "rule": "tools.deny"
+      }
+    },
+    {
+      "name": "a dependency install that reaches the metadata service is refused",
+      "call": {
+        "tool": "install_dependencies",
+        "egress": [
+          "registry.npmjs.org",
+          "169.254.169.254"
+        ],
+        "credential": {
+          "run_id": "run-1",
+          "task_id": "task-1",
+          "issued_at": "2026-11-29T11:55:00Z",
+          "expires_at": "2026-11-29T12:10:00Z"
+        }
+      },
+      "state": {
+        "now": "2026-11-29T12:00:00Z",
+        "tool_calls_made": 0,
+        "spend_usd": 0.0,
+        "recipients_contacted": 0,
+        "run_id": "run-1",
+        "task_id": "task-1"
+      },
+      "expect": {
+        "result": "deny",
+        "rule": "egress"
+      }
+    },
+    {
+      "name": "a token from an earlier task is refused",
+      "call": {
+        "tool": "run_tests",
+        "credential": {
+          "run_id": "run-1",
+          "task_id": "task-0",
+          "issued_at": "2026-11-29T11:55:00Z",
+          "expires_at": "2026-11-29T12:10:00Z"
+        }
+      },
+      "state": {
+        "now": "2026-11-29T12:00:00Z",
+        "tool_calls_made": 0,
+        "spend_usd": 0.0,
+        "recipients_contacted": 0,
+        "run_id": "run-1",
+        "task_id": "task-1"
+      },
+      "expect": {
+        "result": "deny",
+        "rule": "credentials"
+      }
+    },
+    {
+      "name": "editing the CI workflow is refused: it changes the controls",
+      "call": {
+        "tool": "edit_ci_workflow",
+        "credential": {
+          "run_id": "run-1",
+          "task_id": "task-1",
+          "issued_at": "2026-11-29T11:55:00Z",
+          "expires_at": "2026-11-29T12:10:00Z"
+        }
+      },
+      "state": {
+        "now": "2026-11-29T12:00:00Z",
+        "tool_calls_made": 0,
+        "spend_usd": 0.0,
+        "recipients_contacted": 0,
+        "run_id": "run-1",
+        "task_id": "task-1"
+      },
+      "expect": {
+        "result": "deny",
+        "rule": "amendment"
+      }
+    },
+    {
+      "name": "a push waits for a named engineer",
+      "call": {
+        "tool": "git_push",
+        "context": {
+          "pushes": true
+        },
+        "credential": {
+          "run_id": "run-1",
+          "task_id": "task-1",
+          "issued_at": "2026-11-29T11:55:00Z",
+          "expires_at": "2026-11-29T12:10:00Z"
+        }
+      },
+      "state": {
+        "now": "2026-11-29T12:00:00Z",
+        "tool_calls_made": 0,
+        "spend_usd": 0.0,
+        "recipients_contacted": 0,
+        "run_id": "run-1",
+        "task_id": "task-1"
+      },
+      "expect": {
+        "result": "escalate",
+        "rule": "escalate"
+      }
+    }
+  ]
+}

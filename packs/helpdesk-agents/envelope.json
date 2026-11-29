@@ -1,0 +1,84 @@
+{
+  "intent_envelope": "0.2",
+  "id": "it-hr-helpdesk",
+  "revision": 1,
+  "purpose": "Answer one employee's IT or HR ticket: read that ticket and the knowledge base, update the ticket, and ask a named person before changing anyone's access.",
+  "principal": {
+    "agent_identity": "helpdesk-agent",
+    "on_behalf_of": "it.service_desk"
+  },
+  "tools": {
+    "allow": [
+      {
+        "name": "kb_search"
+      },
+      {
+        "name": "ticket_read",
+        "system": "servicenow"
+      },
+      {
+        "name": "ticket_update",
+        "system": "servicenow"
+      },
+      {
+        "name": "reset_mfa"
+      },
+      {
+        "name": "unlock_account"
+      },
+      {
+        "name": "send_reply"
+      }
+    ],
+    "deny": [
+      "remote_session",
+      "run_on_device",
+      "bulk_message",
+      "export_directory",
+      "grant_admin_role"
+    ]
+  },
+  "data": {
+    "allow": [
+      "kb",
+      "tickets",
+      "directory:read:requester"
+    ],
+    "deny": [
+      "hr:compensation",
+      "hr:medical",
+      "hr:investigations"
+    ],
+    "task_scope": [
+      "servicenow"
+    ]
+  },
+  "recipients": {
+    "allow": [
+      "@example.com"
+    ],
+    "max_per_run": 1
+  },
+  "credentials": {
+    "bind": "task",
+    "max_lifetime_seconds": 600
+  },
+  "amendment": {
+    "protected_tools": [
+      "edit_envelope",
+      "edit_helpdesk_policy"
+    ]
+  },
+  "limits": {
+    "max_tool_calls": 60
+  },
+  "escalate": [
+    {
+      "when": "changes_access",
+      "to": "it.lead",
+      "timeout_seconds": 900
+    }
+  ],
+  "on_no_response": "deny",
+  "expires": "2027-06-30T23:59:59Z"
+}

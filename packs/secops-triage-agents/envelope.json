@@ -1,0 +1,97 @@
+{
+  "intent_envelope": "0.2",
+  "id": "secops-triage",
+  "revision": 1,
+  "purpose": "Triage security alerts: read them, query the SIEM, enrich indicators from named threat intelligence sources, and open cases. Any containment or new control is proposed to a named analyst, never applied.",
+  "principal": {
+    "agent_identity": "triage-agent",
+    "on_behalf_of": "secops.tier1"
+  },
+  "tools": {
+    "allow": [
+      {
+        "name": "alert_read"
+      },
+      {
+        "name": "siem_query"
+      },
+      {
+        "name": "enrich_indicator"
+      },
+      {
+        "name": "case_open"
+      },
+      {
+        "name": "propose_containment"
+      },
+      {
+        "name": "propose_detection_rule"
+      }
+    ],
+    "deny": [
+      "isolate_host",
+      "disable_account",
+      "delete_alert",
+      "close_case_as_benign"
+    ]
+  },
+  "data": {
+    "allow": [
+      "alerts",
+      "siem",
+      "cases"
+    ],
+    "deny": [
+      "siem:raw_credentials"
+    ]
+  },
+  "egress": {
+    "allow": [
+      "www.virustotal.com",
+      "otx.alienvault.com"
+    ],
+    "deny": [
+      "169.254.0.0/16",
+      "fd00:ec2::254",
+      "metadata.google.internal",
+      "metadata.goog",
+      "metadata.azure.com",
+      "168.63.129.16",
+      "100.100.100.200",
+      "127.0.0.0/8",
+      "localhost",
+      "0.0.0.0/8",
+      "10.0.0.0/8",
+      "172.16.0.0/12",
+      "192.168.0.0/16",
+      "100.64.0.0/10",
+      ".internal",
+      ".local",
+      ".svc.cluster.local",
+      "kubernetes.default.svc"
+    ]
+  },
+  "credentials": {
+    "bind": "run",
+    "max_lifetime_seconds": 1800
+  },
+  "amendment": {
+    "protected_tools": [
+      "apply_detection_rule",
+      "edit_envelope",
+      "edit_siem_retention"
+    ]
+  },
+  "limits": {
+    "max_tool_calls": 200
+  },
+  "escalate": [
+    {
+      "when": "proposes_change",
+      "to": "secops.analyst_on_call",
+      "timeout_seconds": 1800
+    }
+  ],
+  "on_no_response": "deny",
+  "expires": "2027-06-30T23:59:59Z"
+}

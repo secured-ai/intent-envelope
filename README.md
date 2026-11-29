@@ -50,7 +50,7 @@ and the page saying so trips an escalation to a named human.
 | `conformance/valid`, `conformance/invalid` | Envelopes that must validate, and envelopes that must not |
 | `conformance/decisions/` | Proposed calls, and what an enforcement point must decide about each |
 | `conformance/amendments/`, `conformance/components/` | 0.2: proposed revisions an implementation must accept or refuse, and component manifests it must admit or refuse |
-| `packs/` | Policy packs: an egress and metadata baseline, and incident response runbooks for agents |
+| `packs/` | Policy packs: an egress and metadata baseline, incident response runbooks for agents, and envelopes for coding, helpdesk and security triage agents |
 | `packages/python/` | The `intent-envelope` validator, evaluator and enforcement point |
 | `packages/typescript/` | The same three in TypeScript, with no runtime dependencies |
 | `packages/mcp-proxy/` | `intent-envelope-mcp`: enforces an envelope on an MCP server, in the wire protocol |

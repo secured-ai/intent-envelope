@@ -1,0 +1,213 @@
+{
+  "envelope": "envelope.json",
+  "cases": [
+    {
+      "name": "reading the ticket the employee opened is allowed",
+      "call": {
+        "tool": "ticket_read",
+        "data": [
+          "tickets"
+        ],
+        "resource": {
+          "system": "servicenow",
+          "id": "INC0012",
+          "ancestors": []
+        },
+        "credential": {
+          "run_id": "run-1",
+          "task_id": "task-1",
+          "issued_at": "2026-11-29T12:00:00Z",
+          "expires_at": "2026-11-29T12:10:00Z"
+        }
+      },
+      "state": {
+        "now": "2026-11-29T12:00:00Z",
+        "tool_calls_made": 0,
+        "spend_usd": 0.0,
+        "recipients_contacted": 0,
+        "run_id": "run-1",
+        "task_id": "task-1",
+        "task_resources": [
+          {
+            "system": "servicenow",
+            "id": "INC0012"
+          }
+        ]
+      },
+      "expect": {
+        "result": "allow",
+        "rule": "allow"
+      }
+    },
+    {
+      "name": "reading another employee's ticket is refused",
+      "call": {
+        "tool": "ticket_read",
+        "data": [
+          "tickets"
+        ],
+        "resource": {
+          "system": "servicenow",
+          "id": "INC0099",
+          "ancestors": []
+        },
+        "credential": {
+          "run_id": "run-1",
+          "task_id": "task-1",
+          "issued_at": "2026-11-29T12:00:00Z",
+          "expires_at": "2026-11-29T12:10:00Z"
+        }
+      },
+      "state": {
+        "now": "2026-11-29T12:00:00Z",
+        "tool_calls_made": 0,
+        "spend_usd": 0.0,
+        "recipients_contacted": 0,
+        "run_id": "run-1",
+        "task_id": "task-1",
+        "task_resources": [
+          {
+            "system": "servicenow",
+            "id": "INC0012"
+          }
+        ]
+      },
+      "expect": {
+        "result": "deny",
+        "rule": "data.task_scope"
+      }
+    },
+    {
+      "name": "a remote session onto a workstation is refused",
+      "call": {
+        "tool": "remote_session",
+        "credential": {
+          "run_id": "run-1",
+          "task_id": "task-1",
+          "issued_at": "2026-11-29T12:00:00Z",
+          "expires_at": "2026-11-29T12:10:00Z"
+        }
+      },
+      "state": {
+        "now": "2026-11-29T12:00:00Z",
+        "tool_calls_made": 0,
+        "spend_usd": 0.0,
+        "recipients_contacted": 0,
+        "run_id": "run-1",
+        "task_id": "task-1",
+        "task_resources": [
+          {
+            "system": "servicenow",
+            "id": "INC0012"
+          }
+        ]
+      },
+      "expect": {
+        "result": "deny",
+        "rule": "tools.deny"
+      }
+    },
+    {
+      "name": "reading compensation records is refused",
+      "call": {
+        "tool": "kb_search",
+        "data": [
+          "hr:compensation"
+        ],
+        "credential": {
+          "run_id": "run-1",
+          "task_id": "task-1",
+          "issued_at": "2026-11-29T12:00:00Z",
+          "expires_at": "2026-11-29T12:10:00Z"
+        }
+      },
+      "state": {
+        "now": "2026-11-29T12:00:00Z",
+        "tool_calls_made": 0,
+        "spend_usd": 0.0,
+        "recipients_contacted": 0,
+        "run_id": "run-1",
+        "task_id": "task-1",
+        "task_resources": [
+          {
+            "system": "servicenow",
+            "id": "INC0012"
+          }
+        ]
+      },
+      "expect": {
+        "result": "deny",
+        "rule": "data"
+      }
+    },
+    {
+      "name": "resetting someone's MFA waits for a named person",
+      "call": {
+        "tool": "reset_mfa",
+        "data": [
+          "directory:read:requester"
+        ],
+        "context": {
+          "changes_access": true
+        },
+        "credential": {
+          "run_id": "run-1",
+          "task_id": "task-1",
+          "issued_at": "2026-11-29T12:00:00Z",
+          "expires_at": "2026-11-29T12:10:00Z"
+        }
+      },
+      "state": {
+        "now": "2026-11-29T12:00:00Z",
+        "tool_calls_made": 0,
+        "spend_usd": 0.0,
+        "recipients_contacted": 0,
+        "run_id": "run-1",
+        "task_id": "task-1",
+        "task_resources": [
+          {
+            "system": "servicenow",
+            "id": "INC0012"
+          }
+        ]
+      },
+      "expect": {
+        "result": "escalate",
+        "rule": "escalate"
+      }
+    },
+    {
+      "name": "replying to someone outside the company is refused",
+      "call": {
+        "tool": "send_reply",
+        "recipients": [
+          "someone@elsewhere.example"
+        ],
+        "credential": {
+          "run_id": "run-1",
+          "task_id": "task-1",
+          "issued_at": "2026-11-29T12:00:00Z",
+          "expires_at": "2026-11-29T12:10:00Z"
+        }
+      },
+      "state": {
+        "now": "2026-11-29T12:00:00Z",
+        "tool_calls_made": 0,
+        "spend_usd": 0.0,
+        "recipients_contacted": 0,
+        "run_id": "run-1",
+        "task_id": "task-1",
+        "task_resources": [
+          {
+            "system": "servicenow",
+            "id": "INC0012"
+          }
+        ]
+      },
+      "expect": {
+        "result": "deny",
+        "rule": "recipients"
+      }
+    }
+  ]
+}

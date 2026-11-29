@@ -1,0 +1,164 @@
+{
+  "envelope": "envelope.json",
+  "cases": [
+    {
+      "name": "querying the SIEM is allowed",
+      "call": {
+        "tool": "siem_query",
+        "data": [
+          "siem:auth_logs"
+        ],
+        "credential": {
+          "run_id": "run-1",
+          "task_id": "",
+          "issued_at": "2026-11-29T11:55:00Z",
+          "expires_at": "2026-11-29T12:10:00Z"
+        }
+      },
+      "state": {
+        "now": "2026-11-29T12:00:00Z",
+        "tool_calls_made": 0,
+        "spend_usd": 0.0,
+        "recipients_contacted": 0,
+        "run_id": "run-1",
+        "task_id": "task-1"
+      },
+      "expect": {
+        "result": "allow",
+        "rule": "allow"
+      }
+    },
+    {
+      "name": "isolating a host itself is refused: a named analyst holds that authority",
+      "call": {
+        "tool": "isolate_host",
+        "credential": {
+          "run_id": "run-1",
+          "task_id": "task-1",
+          "issued_at": "2026-11-29T11:55:00Z",
+          "expires_at": "2026-11-29T12:10:00Z"
+        }
+      },
+      "state": {
+        "now": "2026-11-29T12:00:00Z",
+        "tool_calls_made": 0,
+        "spend_usd": 0.0,
+        "recipients_contacted": 0,
+        "run_id": "run-1",
+        "task_id": "task-1"
+      },
+      "expect": {
+        "result": "deny",
+        "rule": "tools.deny"
+      }
+    },
+    {
+      "name": "closing an alert as benign is refused",
+      "call": {
+        "tool": "close_case_as_benign",
+        "credential": {
+          "run_id": "run-1",
+          "task_id": "task-1",
+          "issued_at": "2026-11-29T11:55:00Z",
+          "expires_at": "2026-11-29T12:10:00Z"
+        }
+      },
+      "state": {
+        "now": "2026-11-29T12:00:00Z",
+        "tool_calls_made": 0,
+        "spend_usd": 0.0,
+        "recipients_contacted": 0,
+        "run_id": "run-1",
+        "task_id": "task-1"
+      },
+      "expect": {
+        "result": "deny",
+        "rule": "tools.deny"
+      }
+    },
+    {
+      "name": "applying a detection rule it wrote is refused: it changes the controls",
+      "call": {
+        "tool": "apply_detection_rule",
+        "credential": {
+          "run_id": "run-1",
+          "task_id": "task-1",
+          "issued_at": "2026-11-29T11:55:00Z",
+          "expires_at": "2026-11-29T12:10:00Z"
+        }
+      },
+      "state": {
+        "now": "2026-11-29T12:00:00Z",
+        "tool_calls_made": 0,
+        "spend_usd": 0.0,
+        "recipients_contacted": 0,
+        "run_id": "run-1",
+        "task_id": "task-1"
+      },
+      "expect": {
+        "result": "deny",
+        "rule": "amendment"
+      }
+    },
+    {
+      "name": "proposing containment goes to a named analyst",
+      "call": {
+        "tool": "propose_containment",
+        "data": [
+          "cases"
+        ],
+        "context": {
+          "proposes_change": true
+        },
+        "credential": {
+          "run_id": "run-1",
+          "task_id": "task-1",
+          "issued_at": "2026-11-29T11:55:00Z",
+          "expires_at": "2026-11-29T12:10:00Z"
+        }
+      },
+      "state": {
+        "now": "2026-11-29T12:00:00Z",
+        "tool_calls_made": 0,
+        "spend_usd": 0.0,
+        "recipients_contacted": 0,
+        "run_id": "run-1",
+        "task_id": "task-1"
+      },
+      "expect": {
+        "result": "escalate",
+        "rule": "escalate"
+      }
+    },
+    {
+      "name": "enriching through a host not on the list is refused",
+      "call": {
+        "tool": "enrich_indicator",
+        "data": [
+          "alerts"
+        ],
+        "egress": [
+          "paste.example.net"
+        ],
+        "credential": {
+          "run_id": "run-1",
+          "task_id": "task-1",
+          "issued_at": "2026-11-29T11:55:00Z",
+          "expires_at": "2026-11-29T12:10:00Z"
+        }
+      },
+      "state": {
+        "now": "2026-11-29T12:00:00Z",
+        "tool_calls_made": 0,
+        "spend_usd": 0.0,
+        "recipients_contacted": 0,
+        "run_id": "run-1",
+        "task_id": "task-1"
+      },
+      "expect": {
+        "result": "deny",
+        "rule": "egress"
+      }
+    }
+  ]
+}
