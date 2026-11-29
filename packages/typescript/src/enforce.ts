@@ -23,6 +23,8 @@ import {
   type Result,
   type RunState,
   type CredentialFacts,
+  type ResourceFacts,
+  type TaskResource,
   evaluate,
 } from './evaluate.ts';
 
@@ -103,6 +105,8 @@ export interface EnforcementOptions {
   /** 0.2. The run, and task within it, that credentials must be bound to. */
   runId?: string;
   taskId?: string;
+  /** 0.2. The resources the task named, from the user's request, for data.task_scope. */
+  taskResources?: TaskResource[];
 }
 
 export interface CheckOverrides {
@@ -114,6 +118,7 @@ export interface CheckOverrides {
   egress?: string[];
   processors?: string[];
   credential?: CredentialFacts;
+  resource?: ResourceFacts;
 }
 
 type ToolCaller = (name: string, args?: Record<string, unknown>, ...rest: unknown[]) => unknown;
@@ -138,6 +143,7 @@ export class EnforcementPoint {
       recipients_contacted: 0,
       run_id: options.runId ?? '',
       task_id: options.taskId ?? '',
+      task_resources: options.taskResources ?? [],
     };
   }
 
@@ -156,6 +162,7 @@ export class EnforcementPoint {
       ...(overrides.egress ? { egress: overrides.egress } : {}),
       ...(overrides.processors ? { processors: overrides.processors } : {}),
       ...(overrides.credential ? { credential: overrides.credential } : {}),
+      ...(overrides.resource ? { resource: overrides.resource } : {}),
     };
 
     if (this.options.now) this.state.now = this.options.now();

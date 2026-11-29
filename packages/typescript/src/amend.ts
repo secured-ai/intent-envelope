@@ -70,6 +70,7 @@ export function widening(current: Envelope, next: Envelope): string[] {
   for (const d of removed(list(cur.data?.deny), list(nxt.data?.deny))) out.push(`data.deny no longer refuses ${d}`);
   if (cur.data?.processors && !nxt.data?.processors) out.push('data.processors is removed, leaving processors unconstrained');
   for (const p of added(list(cur.data?.processors), list(nxt.data?.processors))) if (cur.data?.processors) out.push(`data.processors gains ${p}`);
+  for (const t of removed(list(cur.data?.task_scope), list(nxt.data?.task_scope))) out.push(`data.task_scope no longer holds ${t} to the task's resources`);
 
   if (!cur.recipients && nxt.recipients) out.push('recipients are permitted where none were');
   for (const r of added(list(cur.recipients?.allow), list(nxt.recipients?.allow))) if (cur.recipients) out.push(`recipients.allow gains ${r}`);

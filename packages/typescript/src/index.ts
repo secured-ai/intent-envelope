@@ -30,7 +30,23 @@ export {
   type Result,
   type RunState,
   type ToolGrant,
+  type ResourceFacts,
+  type TaskResource,
 } from './evaluate.ts';
+
+export {
+  createSaasGateway,
+  establishResource,
+  SAAS_SYSTEMS,
+  MAX_DEPTH,
+  type GatewayOptions,
+  type GatewayResponse,
+  type Reader,
+  type SaasRequest,
+  type SaasSystem,
+  type SystemConnection,
+  type TaskOpen,
+} from './saas.ts';
 
 export {
   EnforcementPoint,

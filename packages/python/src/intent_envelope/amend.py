@@ -106,6 +106,8 @@ def widening(current: Dict[str, Any], nxt: Dict[str, Any]) -> List[str]:
     if (cd or {}).get("processors") is not None:
         for p in _added(_list(cd.get("processors")), _list((nd or {}).get("processors"))):
             out.append(f"data.processors gains {p}")
+    for t in _removed(_list((cd or {}).get("task_scope")), _list((nd or {}).get("task_scope"))):
+        out.append(f"data.task_scope no longer holds {t} to the task's resources")
 
     cr, nr = current.get("recipients"), nxt.get("recipients")
     if not cr and nr:

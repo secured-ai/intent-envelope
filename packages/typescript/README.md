@@ -97,6 +97,39 @@ try {
 If nobody answers within the timeout, `on_no_response` decides. Setting it to `deny`
 means an unanswered escalation fails closed.
 
+### Narrow a user's SaaS session to the task
+
+An agent acting for a user usually holds the user's OAuth token, which reaches
+everything the user can. `createSaasGateway` holds that token instead and gives the
+agent a task handle, bound to one task, the resources the task named and the
+envelope's expiry. Every request is placed on a resource, its containers are read from
+the system with the user's token, and it is forwarded only if `data.task_scope` allows
+it. Google Drive and Gmail, Microsoft 365 files and mail, Slack and Salesforce are
+supported.
+
+```ts
+import { createSaasGateway } from 'intent-envelope';
+
+const gateway = createSaasGateway({
+  envelope, // with data.task_scope: ['google.drive'] and a drive_read grant for that system
+  systems: { 'google.drive': { baseUrl: 'https://www.googleapis.com', token: userAccessToken } },
+});
+
+// When the user points the agent at a folder. The folder comes from the user, not the agent.
+const { handle } = gateway.openTask({ run_id, task_id, resources: [{ system: 'google.drive', id: folderId }] });
+
+// For each request the agent makes, with the handle in place of a token:
+await gateway.handle(handle, 'drive_read', 'google.drive', { method: 'GET', path: `/drive/v3/files/${fileId}` });
+// A file outside the folder answers 403, rule data.task_scope, and is never fetched.
+
+gateway.closeTask(handle); // the handle stops working at once
+```
+
+A request the gateway cannot place on one resource, such as a Drive-wide search, a
+mailbox list or a SOQL query, is refused, because a query that can reach anything is
+the standing authorization again. Ending a task ends its handle, whatever the user's
+token is still good for.
+
 ### Decide without enforcing
 
 `check` records a decision and returns it instead of throwing, which is what you want

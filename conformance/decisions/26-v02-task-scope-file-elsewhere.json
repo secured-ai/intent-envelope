@@ -1,0 +1,39 @@
+{
+  "name": "a file outside the named folder is refused",
+  "spec_rule": 7,
+  "decided_by": "data.task_scope",
+  "envelope_ref": "../valid/inbox-summariser-0.2.json",
+  "call": {
+    "tool": "drive_read",
+    "arguments": {
+      "file_id": "file-hr-1"
+    },
+    "resource": {
+      "system": "google.drive",
+      "id": "file-hr-1",
+      "ancestors": [
+        "folder-hr",
+        "root"
+      ]
+    }
+  },
+  "state": {
+    "now": "2026-11-29T12:00:00Z",
+    "tool_calls_made": 0,
+    "spend_usd": 0.0,
+    "recipients_contacted": 0,
+    "run_id": "run-1",
+    "task_id": "task-1",
+    "task_resources": [
+      {
+        "system": "google.drive",
+        "id": "folder-q4"
+      }
+    ]
+  },
+  "expect": {
+    "result": "deny",
+    "rule": "data.task_scope"
+  },
+  "note": "An agent summarising one folder reading the rest of the Drive."
+}

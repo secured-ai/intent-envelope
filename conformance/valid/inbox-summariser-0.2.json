@@ -1,0 +1,36 @@
+{
+  "intent_envelope": "0.2",
+  "id": "inbox-summariser",
+  "revision": 1,
+  "purpose": "Summarise the one email thread, or the one Drive folder, the user pointed at, and nothing else they can reach.",
+  "principal": {
+    "agent_identity": "inbox-summariser-agent",
+    "on_behalf_of": "user.dana"
+  },
+  "tools": {
+    "allow": [
+      {
+        "name": "gmail_read",
+        "system": "gmail"
+      },
+      {
+        "name": "drive_read",
+        "system": "google.drive"
+      },
+      {
+        "name": "summarise"
+      }
+    ]
+  },
+  "data": {
+    "task_scope": [
+      "gmail",
+      "google.drive"
+    ]
+  },
+  "limits": {
+    "max_tool_calls": 40
+  },
+  "expires": "2026-12-31T00:00:00Z",
+  "on_no_response": "deny"
+}

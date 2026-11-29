@@ -66,6 +66,9 @@ class Call:
     egress: List[str] = field(default_factory=list)
     processors: List[str] = field(default_factory=list)
     credential: Optional[Dict[str, Any]] = None
+    # 0.2: the SaaS resource the call reaches and what contains it, as the system
+    # itself reports them: {"system", "id", "ancestors"}. Never the agent's arguments.
+    resource: Optional[Dict[str, Any]] = None
 
 
 @dataclass
@@ -81,6 +84,8 @@ class RunState:
     # 0.2: the run, and the task within it, a credential must be bound to.
     run_id: str = ""
     task_id: str = ""
+    # 0.2: the resources the task named, from the user's request: [{"system", "id"}].
+    task_resources: List[Dict[str, str]] = field(default_factory=list)
 
 
 @dataclass
@@ -193,6 +198,34 @@ def _parse_instant(value: str) -> Optional[datetime]:
         return datetime.fromisoformat(value.replace("Z", "+00:00").replace("z", "+00:00"))
     except (ValueError, AttributeError):
         return None
+
+
+def _task_scope_violation(envelope: Dict[str, Any], grant: Dict[str, Any], call: Call, state: RunState) -> Optional[str]:
+    """Why a call leaves the resources its task named, or None.
+
+    A user's SaaS session reaches everything that user can reach. The task needed one
+    folder, one thread or one ticket, and named it. This holds the call to that, using
+    what the system itself says the call touches and what contains it.
+    """
+    scoped = (envelope.get("data") or {}).get("task_scope")
+    if scoped is None:
+        return None
+    r = call.resource
+    system = (r or {}).get("system") or grant.get("system")
+    if not system or system not in scoped:
+        return None
+    if not r:
+        return f"{call.tool} reaches {system}, which is task scoped, and the call carries no resource facts"
+    if grant.get("system") and r.get("system") != grant["system"]:
+        return f"{call.tool} is granted for {grant['system']} and the call reaches {r.get('system')}"
+    named = [t.get("id") for t in state.task_resources if t.get("system") == r.get("system")]
+    if not named:
+        return f"the task named nothing in {r.get('system')}, so nothing there is in scope"
+    if r.get("id") in named:
+        return None
+    if any(a in named for a in r.get("ancestors") or []):
+        return None
+    return f"{r.get('system')} {r.get('id')} is not one of the resources the task named, nor inside one"
 
 
 def _grant_for(envelope: Dict[str, Any], tool: str) -> Optional[Dict[str, Any]]:
@@ -386,6 +419,11 @@ def evaluate(
             allowed = data_rules.get("allow")
             if allowed is not None and not any(data_matcher(target, p) for p in allowed):
                 return verdict(DENY, "data", f"{target} is not within data.allow")
+
+    # 0.2: in a system on data.task_scope, only what the task named, or what it contains.
+    out_of_scope = _task_scope_violation(envelope, grant, call, state)
+    if out_of_scope:
+        return verdict(DENY, "data.task_scope", out_of_scope)
 
     # 0.2: where the data goes to be processed. Present and empty means nowhere.
     processors = (data_rules or {}).get("processors")
