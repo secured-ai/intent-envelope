@@ -322,6 +322,14 @@ export const SCHEMA_02 = {
             "minLength": 1
           },
           "description": "Inference providers and subprocessors a prompt or record may reach. Absent leaves processors unconstrained; present and empty means none."
+        },
+        "task_scope": {
+          "description": "Systems, such as google.drive or salesforce, where a call may reach only the resources the task named, or what they contain. The task's resources and each call's resource are facts the enforcement point establishes, never the agent's arguments.",
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
         }
       }
     },
@@ -520,6 +528,11 @@ export const SCHEMA_02 = {
         "constraints": {
           "description": "Argument constraints the enforcement point checks before the call is made.",
           "type": "object"
+        },
+        "system": {
+          "description": "The system this tool reaches. When it is on data.task_scope, a call with no established resource is refused.",
+          "type": "string",
+          "minLength": 1
         }
       }
     }

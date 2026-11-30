@@ -117,6 +117,7 @@ class EnforcementPoint:
         now: Optional[Callable[[], str]] = None,
         run_id: str = "",
         task_id: str = "",
+        task_resources: Optional[List[Dict[str, str]]] = None,
     ):
         self.envelope = envelope
         self.facts = facts
@@ -125,7 +126,7 @@ class EnforcementPoint:
         self.condition_matcher = condition_matcher
         self._now = now
         # 0.2: the run, and task within it, that credentials must be bound to.
-        self.state = RunState(run_id=run_id, task_id=task_id)
+        self.state = RunState(run_id=run_id, task_id=task_id, task_resources=list(task_resources or []))
         self.decisions: List[Decision] = []
 
     # ---------------------------------------------------------------- deciding
@@ -145,6 +146,7 @@ class EnforcementPoint:
             egress=list(overrides.get("egress", [])),
             processors=list(overrides.get("processors", [])),
             credential=overrides.get("credential"),
+            resource=overrides.get("resource"),
         )
         if self._now:
             self.state.now = self._now()

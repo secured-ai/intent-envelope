@@ -1,0 +1,38 @@
+{
+  "name": "a message outside the named thread is refused, though the user could read it",
+  "spec_rule": 7,
+  "decided_by": "data.task_scope",
+  "envelope_ref": "../valid/inbox-summariser-0.2.json",
+  "call": {
+    "tool": "gmail_read",
+    "arguments": {
+      "message_id": "msg-9"
+    },
+    "resource": {
+      "system": "gmail",
+      "id": "msg-9",
+      "ancestors": [
+        "thread-12"
+      ]
+    }
+  },
+  "state": {
+    "now": "2026-11-29T12:00:00Z",
+    "tool_calls_made": 0,
+    "spend_usd": 0.0,
+    "recipients_contacted": 0,
+    "run_id": "run-1",
+    "task_id": "task-1",
+    "task_resources": [
+      {
+        "system": "gmail",
+        "id": "thread-77"
+      }
+    ]
+  },
+  "expect": {
+    "result": "deny",
+    "rule": "data.task_scope"
+  },
+  "note": "The user's session reaches the whole mailbox. The task reached one thread. The Google Workspace briefing."
+}

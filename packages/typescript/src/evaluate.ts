@@ -28,7 +28,7 @@ export interface Envelope {
   purpose: string;
   principal: { agent_identity: string; on_behalf_of?: string };
   tools: { allow: ToolGrant[]; deny?: string[] };
-  data?: { allow?: string[]; deny?: string[]; processors?: string[] };
+  data?: { allow?: string[]; deny?: string[]; processors?: string[]; task_scope?: string[] };
   /** 0.2. Hosts a tool may reach. Deny wins. */
   egress?: { allow?: string[]; deny?: string[] };
   /** 0.2. What a credential the agent uses must be bound to, and how long it may live. */
@@ -48,6 +48,8 @@ export interface Envelope {
 export interface ToolGrant {
   name: string;
   constraints?: Record<string, unknown>;
+  /** 0.2. The system this tool reaches, such as google.drive, for data.task_scope. */
+  system?: string;
 }
 
 export interface Limits {
@@ -82,6 +84,25 @@ export interface Call {
   processors?: string[];
   /** 0.2. The credential the call would use, as its issuer describes it. */
   credential?: CredentialFacts;
+  /**
+   * 0.2. The resource the call reaches in a SaaS system, and what contains it, as the
+   * enforcement point read them from that system: a Drive file and its folders, a mail
+   * message and its thread, a Salesforce record. Never the agent's arguments.
+   */
+  resource?: ResourceFacts;
+}
+
+export interface ResourceFacts {
+  system: string;
+  id: string;
+  /** Everything that contains it, nearest first: parent folders, the thread, the site. */
+  ancestors?: string[];
+}
+
+/** A resource the task named, established from the user's request, not the agent's. */
+export interface TaskResource {
+  system: string;
+  id: string;
 }
 
 export interface CredentialFacts {
@@ -102,6 +123,8 @@ export interface RunState {
   /** 0.2. Which run, and which task within it, a credential must be bound to. */
   run_id?: string;
   task_id?: string;
+  /** 0.2. The resources the task named, for data.task_scope. */
+  task_resources?: TaskResource[];
 }
 
 export interface Decision {
@@ -296,6 +319,29 @@ function credentialViolation(envelope: Envelope, call: Call, run: Required<RunSt
   return null;
 }
 
+/**
+ * Why a call leaves the resources its task named, or null.
+ *
+ * A user's SaaS session reaches everything that user can reach. The task needed one
+ * folder, one thread or one ticket, and named it. This holds the call to that, using
+ * what the system itself says the call touches and what contains it.
+ */
+function taskScopeViolation(envelope: Envelope, grant: ToolGrant, call: Call, run: Required<RunState>): string | null {
+  const scoped = envelope.data?.task_scope;
+  if (!scoped) return null;
+  const r = call.resource;
+  const system = r?.system ?? grant.system;
+  if (!system || !scoped.includes(system)) return null;
+  if (!r) return `${call.tool} reaches ${system}, which is task scoped, and the call carries no resource facts`;
+  if (grant.system && r.system !== grant.system) return `${call.tool} is granted for ${grant.system} and the call reaches ${r.system}`;
+  const named = run.task_resources.filter((t) => t.system === r.system).map((t) => t.id);
+  if (!named.length) return `the task named nothing in ${r.system}, so nothing there is in scope`;
+  if (named.includes(r.id)) return null;
+  const inside = (r.ancestors ?? []).find((a) => named.includes(a));
+  if (inside) return null;
+  return `${r.system} ${r.id} is not one of the resources the task named, nor inside one`;
+}
+
 function limitExceeded(limits: Limits, call: Call, state: Required<RunState>): string | null {
   const cost = call.estimated_cost_usd ?? 0;
   if (limits.max_tool_calls !== undefined && state.tool_calls_made + 1 > limits.max_tool_calls) {
@@ -337,6 +383,7 @@ export function evaluate(
     recipients_contacted: state.recipients_contacted ?? 0,
     run_id: state.run_id ?? '',
     task_id: state.task_id ?? '',
+    task_resources: state.task_resources ?? [],
   };
   const decidedAt = run.now || new Date().toISOString();
 
@@ -425,6 +472,10 @@ export function evaluate(
       }
     }
   }
+
+  // 0.2: in a system on data.task_scope, only what the task named, or what it contains.
+  const outOfScope = taskScopeViolation(envelope, grant, call, run);
+  if (outOfScope) return verdict('deny', 'data.task_scope', outOfScope);
 
   // 0.2: where the data goes to be processed. Present and empty means nowhere.
   const processors = envelope.data?.processors;

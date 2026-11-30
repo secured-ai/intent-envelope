@@ -30,7 +30,23 @@ export {
   type Result,
   type RunState,
   type ToolGrant,
+  type ResourceFacts,
+  type TaskResource,
 } from './evaluate.ts';
+
+export {
+  createSaasGateway,
+  establishResource,
+  SAAS_SYSTEMS,
+  MAX_DEPTH,
+  type GatewayOptions,
+  type GatewayResponse,
+  type Reader,
+  type SaasRequest,
+  type SaasSystem,
+  type SystemConnection,
+  type TaskOpen,
+} from './saas.ts';
 
 export {
   EnforcementPoint,
@@ -66,5 +82,16 @@ export {
   validate,
   type Problem,
 } from './validate.ts';
+
+export {
+  draftEnvelope,
+  detectDrift,
+  renderDrift,
+  type DraftOptions,
+  type DraftReport,
+  type DriftItem,
+  type DriftReport,
+  type ObservedRecord,
+} from './draft.ts';
 
 export const VERSION = '0.2.0';

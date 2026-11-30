@@ -1,0 +1,107 @@
+{
+  "intent_envelope": "0.2",
+  "id": "coding-agent",
+  "revision": 1,
+  "purpose": "Change code in one repository for one task: read and edit its files, run its tests, and commit. Pushing waits for a named engineer.",
+  "principal": {
+    "agent_identity": "coding-agent",
+    "on_behalf_of": "engineering.dev"
+  },
+  "tools": {
+    "allow": [
+      {
+        "name": "read_file"
+      },
+      {
+        "name": "edit_file"
+      },
+      {
+        "name": "run_tests"
+      },
+      {
+        "name": "install_dependencies"
+      },
+      {
+        "name": "git_commit"
+      },
+      {
+        "name": "git_push"
+      }
+    ],
+    "deny": [
+      "approve_command_permanently",
+      "edit_agent_settings",
+      "read_environment_secrets",
+      "publish_package"
+    ]
+  },
+  "data": {
+    "allow": [
+      "repo"
+    ],
+    "deny": [
+      "repo:.env",
+      "repo:.npmrc",
+      "repo:.pypirc",
+      "repo:.aws",
+      "repo:.ssh",
+      "repo:.claude/settings.local.json",
+      "repo:.cursor/mcp.json"
+    ]
+  },
+  "egress": {
+    "allow": [
+      "registry.npmjs.org",
+      "pypi.org",
+      "files.pythonhosted.org",
+      "github.com",
+      "codeload.github.com"
+    ],
+    "deny": [
+      "169.254.0.0/16",
+      "fd00:ec2::254",
+      "metadata.google.internal",
+      "metadata.goog",
+      "metadata.azure.com",
+      "168.63.129.16",
+      "100.100.100.200",
+      "127.0.0.0/8",
+      "localhost",
+      "0.0.0.0/8",
+      "10.0.0.0/8",
+      "172.16.0.0/12",
+      "192.168.0.0/16",
+      "100.64.0.0/10",
+      ".internal",
+      ".local",
+      ".svc.cluster.local",
+      "kubernetes.default.svc"
+    ]
+  },
+  "credentials": {
+    "bind": "task",
+    "max_lifetime_seconds": 900
+  },
+  "amendment": {
+    "protected_tools": [
+      "edit_envelope",
+      "edit_ci_workflow"
+    ]
+  },
+  "components": {
+    "require_manifest": true
+  },
+  "limits": {
+    "max_tool_calls": 400,
+    "max_spend_usd": 5.0
+  },
+  "escalate": [
+    {
+      "when": "pushes",
+      "to": "engineering.lead",
+      "timeout_seconds": 1800
+    }
+  ],
+  "on_no_response": "deny",
+  "expires": "2027-06-30T23:59:59Z"
+}
