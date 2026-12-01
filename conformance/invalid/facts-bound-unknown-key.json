@@ -1,0 +1,47 @@
+{
+  "intent_envelope": "0.2",
+  "id": "refund-desk-facts",
+  "revision": 1,
+  "purpose": "Refund up to 500 dollars on a customer's own charge, in US dollars, and tell the customer by email.",
+  "principal": {
+    "agent_identity": "refund-desk-agent",
+    "on_behalf_of": "support.refunds_team"
+  },
+  "tools": {
+    "allow": [
+      {
+        "name": "orders_read"
+      },
+      {
+        "name": "issue_refund",
+        "constraints": {
+          "max_amount_usd": 500
+        },
+        "facts": {
+          "amount_usd": {
+            "maximum": 500
+          }
+        }
+      }
+    ]
+  },
+  "data": {
+    "allow": [
+      "orders:read",
+      "charges:refund"
+    ]
+  },
+  "limits": {
+    "max_tool_calls": 20,
+    "max_spend_usd": 3
+  },
+  "escalate": [
+    {
+      "when": "amount_usd > 200",
+      "to": "refunds-duty-lead",
+      "timeout_seconds": 1800
+    }
+  ],
+  "on_no_response": "deny",
+  "expires": "2027-06-30T23:59:59Z"
+}

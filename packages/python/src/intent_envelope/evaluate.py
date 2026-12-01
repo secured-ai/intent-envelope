@@ -14,7 +14,8 @@ the call. It reads the envelope, the call, and the run so far.
 
 Version 0.2 adds four rules, each applying only when the envelope carries the block it
 reads, so every 0.1 envelope decides exactly as it did: amendment, credentials,
-data.processors and egress.
+data.processors and egress. A grant may also bound established facts (tools.facts), so a
+call that names a record instead of an amount is still held to what the record is worth.
 """
 
 from __future__ import annotations
@@ -69,6 +70,10 @@ class Call:
     # 0.2: the SaaS resource the call reaches and what contains it, as the system
     # itself reports them: {"system", "id", "ancestors"}. Never the agent's arguments.
     resource: Optional[Dict[str, Any]] = None
+    # 0.2: what the enforcement point established about the call from systems of
+    # record, such as what a refund actually moves. Never the agent's arguments. A
+    # grant's `facts` bounds are read here.
+    facts: Dict[str, Any] = field(default_factory=dict)
 
 
 @dataclass
@@ -257,6 +262,36 @@ def _constraint_violation(grant: Dict[str, Any], arguments: Dict[str, Any]) -> O
     return None
 
 
+def _is_number(value: Any) -> bool:
+    return isinstance(value, (int, float)) and not isinstance(value, bool) and value == value and value not in (float("inf"), float("-inf"))
+
+
+def _fact_violation(grant: Dict[str, Any], facts: Dict[str, Any]) -> Optional[str]:
+    """0.2 bounds on established facts.
+
+    A call that names a charge rather than an amount passes every argument constraint, so
+    the bound has to sit on what the charge is actually worth. Unlike an argument, a
+    fact the grant bounds and nobody established is a violation: the enforcement point
+    cannot show the call is inside the bound.
+    """
+    for name, bound in (grant.get("facts") or {}).items():
+        actual = facts.get(name)
+        if actual is None:
+            return f"{name} was not established, and the grant for {grant['name']} bounds it"
+        if isinstance(bound, dict):
+            if not _is_number(actual):
+                return f"{name} is {actual!r}, which is not a number the bound can compare"
+            if bound.get("max") is not None and actual > bound["max"]:
+                return f"{name} is {actual}, above the permitted {bound['max']}"
+            if bound.get("min") is not None and actual < bound["min"]:
+                return f"{name} is {actual}, below the permitted {bound['min']}"
+        elif type(actual) is not type(bound) and not (_is_number(actual) and _is_number(bound)):
+            return f"{name} is {actual!r}, not the required {bound!r}"
+        elif actual != bound:
+            return f"{name} is {actual!r}, not the required {bound!r}"
+    return None
+
+
 def _as_number(value: Any) -> Optional[float]:
     try:
         return float(value)
@@ -402,6 +437,12 @@ def evaluate(
     violation = _constraint_violation(grant, call.arguments)
     if violation:
         return verdict(DENY, "tools.constraints", violation)
+
+    # 0.2: and what the call actually does has to be inside the grant's bounds, as the
+    # enforcement point established it. Arguments are the agent's claim; facts are not.
+    fact_breach = _fact_violation(grant, call.facts or {})
+    if fact_breach:
+        return verdict(DENY, "tools.facts", fact_breach)
 
     # 0.2: a credential bound to this run, that dies with the envelope.
     bad_credential = _credential_violation(envelope, call, state)

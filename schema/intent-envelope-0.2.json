@@ -316,6 +316,32 @@
           "description": "The system this tool reaches. When it is on data.task_scope, a call with no established resource is refused.",
           "type": "string",
           "minLength": 1
+        },
+        "facts": {
+          "description": "Bounds on what the enforcement point established about the call from systems of record, not on its arguments. Each entry is a range for a numeric fact ({\"max\", \"min\"}) or the exact value the fact must have. A bounded fact that was not established is refused.",
+          "type": "object",
+          "additionalProperties": {
+            "$ref": "#/$defs/factBound"
+          }
+        }
+      }
+    },
+    "factBound": {
+      "description": "A range for a numeric fact, or the exact value a fact must have.",
+      "type": [
+        "object",
+        "string",
+        "number",
+        "boolean"
+      ],
+      "additionalProperties": false,
+      "minProperties": 1,
+      "properties": {
+        "max": {
+          "type": "number"
+        },
+        "min": {
+          "type": "number"
         }
       }
     }

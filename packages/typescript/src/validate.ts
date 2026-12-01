@@ -59,6 +59,8 @@ export function assertKeywordsSupported(schema: unknown, path = '#'): void {
       }
     } else if (key === 'items') {
       assertKeywordsSupported(value, `${path}/items`);
+    } else if (key === 'additionalProperties' && value && typeof value === 'object') {
+      assertKeywordsSupported(value, `${path}/additionalProperties`);
     }
   }
 }
@@ -73,7 +75,8 @@ function typeOf(value: unknown): string {
   return typeof value;
 }
 
-function typeMatches(value: unknown, expected: string): boolean {
+function typeMatches(value: unknown, expected: string | string[]): boolean {
+  if (Array.isArray(expected)) return expected.some((e) => typeMatches(value, e));
   const actual = typeOf(value);
   // JSON draws no line between 1 and 1.0, so an integer satisfies number.
   if (expected === 'number') return actual === 'number' || actual === 'integer';
@@ -140,7 +143,8 @@ function check(schema: Schema, value: unknown, path: string, root: Schema, probl
   }
 
   if (schema.type && !typeMatches(value, schema.type)) {
-    problems.push({ path: where, message: `${JSON.stringify(value)} is not of type "${schema.type}"` });
+    const types = Array.isArray(schema.type) ? schema.type.join('", "') : schema.type;
+    problems.push({ path: where, message: `${JSON.stringify(value)} is not of type "${types}"` });
     // Every later keyword assumes the type held, so stop on this branch.
     return;
   }
@@ -198,6 +202,13 @@ function check(schema: Schema, value: unknown, path: string, root: Schema, probl
 
     for (const [name, sub] of Object.entries(schema.properties ?? {})) {
       if (name in object) check(sub as Schema, object[name], joinPath(path, name), root, problems);
+    }
+
+    if (schema.additionalProperties && typeof schema.additionalProperties === 'object') {
+      const declared = new Set(Object.keys(schema.properties ?? {}));
+      for (const name of keys) {
+        if (!declared.has(name)) check(schema.additionalProperties, object[name], joinPath(path, name), root, problems);
+      }
     }
   }
 }

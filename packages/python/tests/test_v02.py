@@ -90,3 +90,53 @@ def test_egress_baseline_pack():
         d = evaluate(env, Call(tool="fetch_url", egress=[host], credential=cred), state)
         assert (d.result, d.rule) == ("deny", "egress"), host
     assert evaluate(env, Call(tool="fetch_url", egress=["help.example.com"], credential=cred), state).result == "allow"
+
+
+# ----------------------------------------------------------------- tools.facts
+
+def _facts_env():
+    return json.loads((ROOT / "conformance/valid/refund-desk-facts-0.2.json").read_text())
+
+
+def test_fact_bounds_read_only_established_facts_never_arguments():
+    d = evaluate(_facts_env(), Call(tool="issue_refund", data=["charges:refund"],
+                                    arguments={"charge_id": "ch_1", "amount_usd": 50, "currency": "usd", "charge_owned_by_customer": True}),
+                 RunState(now="2026-12-01T12:00:00Z"))
+    assert (d.result, d.rule) == ("deny", "tools.facts")
+    assert "amount_usd was not established" in d.detail
+
+
+def test_fact_bound_types():
+    run = RunState(now="2026-12-01T12:00:00Z")
+
+    def call(**facts):
+        return Call(tool="issue_refund", arguments={"charge_id": "ch_1"}, data=["charges:refund"], facts=facts)
+
+    for amount in ("120", float("nan"), float("inf"), True):
+        assert evaluate(_facts_env(), call(amount_usd=amount, currency="usd", charge_owned_by_customer=True), run).rule == "tools.facts"
+    assert evaluate(_facts_env(), call(amount_usd=10, currency="usd", charge_owned_by_customer=1), run).rule == "tools.facts"
+    at_bound = call(amount_usd=500, currency="usd", charge_owned_by_customer=True)
+    at_bound.context = {"amount_usd": 500}
+    assert evaluate(_facts_env(), at_bound, run).result == "escalate"
+
+
+def test_widening_lists_loosened_fact_bounds():
+    cur = _facts_env()
+
+    def nxt(facts):
+        e = json.loads(json.dumps(cur))
+        if facts is None:
+            e["tools"]["allow"][1].pop("facts")
+        else:
+            e["tools"]["allow"][1]["facts"] = facts
+        return e
+
+    assert widening(cur, nxt({"amount_usd": {"max": 900}, "currency": "usd", "charge_owned_by_customer": True})) == [
+        "issue_refund established amount_usd may rise from 500 to 900"]
+    assert widening(cur, nxt({"amount_usd": {}, "currency": "eur"})) == [
+        "issue_refund established amount_usd may rise from 500 to unlimited",
+        'issue_refund currency changes from "usd" to "eur"',
+        "issue_refund loses its bound on the established charge_owned_by_customer",
+    ]
+    assert widening(cur, nxt({"amount_usd": {"max": 100}, "currency": "usd", "charge_owned_by_customer": True})) == []
+    assert len(widening(cur, nxt(None))) == 3
