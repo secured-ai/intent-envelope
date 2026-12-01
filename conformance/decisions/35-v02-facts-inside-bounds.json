@@ -1,0 +1,34 @@
+{
+  "name": "a refund whose established facts are inside every bound is allowed",
+  "spec_rule": 13,
+  "decided_by": "allow",
+  "envelope_ref": "../valid/refund-desk-facts-0.2.json",
+  "call": {
+    "tool": "issue_refund",
+    "arguments": {
+      "charge_id": "ch_3QxL"
+    },
+    "data": [
+      "charges:refund"
+    ],
+    "facts": {
+      "amount_usd": 120,
+      "currency": "usd",
+      "charge_owned_by_customer": true
+    },
+    "context": {
+      "amount_usd": 120
+    }
+  },
+  "state": {
+    "now": "2026-12-01T12:00:00Z",
+    "tool_calls_made": 0,
+    "spend_usd": 0.0,
+    "recipients_contacted": 0
+  },
+  "note": "Every bound is checked against what the payment system says, and holds.",
+  "expect": {
+    "result": "allow",
+    "rule": "allow"
+  }
+}

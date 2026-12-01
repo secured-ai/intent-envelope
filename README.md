@@ -44,7 +44,7 @@ and the page saying so trips an escalation to a named human.
 | Path | What it is |
 | --- | --- |
 | `spec/v0.1.md` | The specification. One page. |
-| `spec/v0.2.md` | The 0.2 draft: egress, credentials, processors, signed amendments and component admission. Every 0.1 envelope is unchanged under it. |
+| `spec/v0.2.md` | The 0.2 draft: egress, credentials, processors, task scope, bounds on established facts, signed amendments and component admission. Every 0.1 envelope is unchanged under it. |
 | `schema/intent-envelope-0.1.json`, `schema/intent-envelope-0.2.json` | JSON Schemas, published at `https://securedai.org/schemas/intent-envelope/<version>.json` |
 | `examples/` | Worked envelopes from three real engagements, anonymized |
 | `conformance/valid`, `conformance/invalid` | Envelopes that must validate, and envelopes that must not |
@@ -167,13 +167,29 @@ anonymized and reduced to the envelope the remediated architecture enforces.
   caps what may be written, and escalates when a researched page turns out to contain
   instructions.
 
+## Bounding what a call does, not what it says
+
+A constraint on an argument bounds the agent's description of the call. A refund tool that
+takes a charge id passes `"max_amount_usd": 500` without stating an amount at all. In 0.2 a
+grant can bound the facts the enforcement point established instead:
+
+```json
+{ "name": "issue_refund",
+  "constraints": { "max_amount_usd": 500 },
+  "facts": { "amount_usd": { "max": 500 }, "currency": "usd" } }
+```
+
+The evaluator reads those from `call.facts`, never from the arguments, and a bounded fact
+nobody established is a deny (`tools.facts`). Supervisor Check fills `call.facts` from its
+connectors, so a grant like this holds a refund to what the charge is actually worth.
+
 ## Status
 
 Version 0.1 is a draft we are implementing against, and 0.2 is a draft on top of it: an
 envelope opts in by declaring `"intent_envelope": "0.2"`, and both packages validate and
 evaluate either version. Verifying a signed amendment in Python needs
 `pip install intent-envelope[signing]`. The schema may change before 1.0, and the spec
-lists what we have deliberately left open: `data` addressing
+lists what we have deliberately left open: `data` addressing, the names of established facts,
 and the `escalate.when` expression syntax are supplied by the deployment, and the
 enforcement point takes both as arguments rather than guessing. If you are building
 agents and any of it is wrong for your deployment, open an issue. That is more useful to

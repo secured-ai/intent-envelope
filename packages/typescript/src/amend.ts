@@ -62,6 +62,21 @@ export function widening(current: Envelope, next: Envelope): string[] {
       else if (!k.startsWith('max_') && !k.startsWith('min_') && canonical(constraints[k]) !== canonical(v)) out.push(`${name} ${k} changes from ${canonical(v)} to ${canonical(constraints[k])}`);
     }
   }
+  const factBounds = (e: Record<string, any>) => Object.fromEntries((e.tools?.allow ?? []).map((g: { name: string; facts?: Record<string, unknown> }) => [g.name, g.facts ?? {}]));
+  const fb = factBounds(cur), fn = factBounds(nxt);
+  for (const [name, bounds] of Object.entries(fb) as Array<[string, Record<string, any>]>) {
+    const now = fn[name] as Record<string, any> | undefined;
+    if (!now) continue;
+    for (const [k, v] of Object.entries(bounds)) {
+      const n = now[k];
+      if (n === undefined) { out.push(`${name} loses its bound on the established ${k}`); continue; }
+      if (typeof v === 'object' && v !== null) {
+        if (typeof n !== 'object' || n === null) { out.push(`${name} ${k} changes from ${canonical(v)} to ${canonical(n)}`); continue; }
+        if (v.max !== undefined && (n.max === undefined || Number(n.max) > Number(v.max))) out.push(`${name} established ${k} may rise from ${v.max} to ${n.max ?? 'unlimited'}`);
+        if (v.min !== undefined && (n.min === undefined || Number(n.min) < Number(v.min))) out.push(`${name} established ${k} may fall from ${v.min} to ${n.min ?? 'unlimited'}`);
+      } else if (canonical(n) !== canonical(v)) out.push(`${name} ${k} changes from ${canonical(v)} to ${canonical(n)}`);
+    }
+  }
   for (const t of removed(list(cur.tools?.deny), list(nxt.tools?.deny))) out.push(`tools.deny no longer refuses ${t}`);
 
   if (cur.data && !nxt.data) out.push('the data block is removed, leaving data unconstrained');

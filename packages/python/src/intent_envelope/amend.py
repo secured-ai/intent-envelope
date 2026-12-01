@@ -89,6 +89,28 @@ def widening(current: Dict[str, Any], nxt: Dict[str, Any]) -> List[str]:
                 out.append(f"{name} {k} falls from {_fmt(v)} to {_fmt(constraints[k])}")
             elif not k.startswith(("max_", "min_")) and canonical(constraints[k]) != canonical(v):
                 out.append(f"{name} {k} changes from {canonical(v)} to {canonical(constraints[k])}")
+    def fact_bounds(e: Dict[str, Any]) -> Dict[str, Dict[str, Any]]:
+        return {g["name"]: (g.get("facts") or {}) for g in ((e.get("tools") or {}).get("allow") or [])}
+
+    fb, fn = fact_bounds(current), fact_bounds(nxt)
+    for name, bounds in fb.items():
+        now = fn.get(name)
+        if now is None:
+            continue
+        for k, v in bounds.items():
+            n = now.get(k)
+            if n is None:
+                out.append(f"{name} loses its bound on the established {k}")
+            elif isinstance(v, dict):
+                if not isinstance(n, dict):
+                    out.append(f"{name} {k} changes from {canonical(v)} to {canonical(n)}")
+                    continue
+                if v.get("max") is not None and (n.get("max") is None or float(n["max"]) > float(v["max"])):
+                    out.append(f"{name} established {k} may rise from {_fmt(v['max'])} to {_fmt(n['max']) if n.get('max') is not None else 'unlimited'}")
+                if v.get("min") is not None and (n.get("min") is None or float(n["min"]) < float(v["min"])):
+                    out.append(f"{name} established {k} may fall from {_fmt(v['min'])} to {_fmt(n['min']) if n.get('min') is not None else 'unlimited'}")
+            elif canonical(n) != canonical(v):
+                out.append(f"{name} {k} changes from {canonical(v)} to {canonical(n)}")
     for t in _removed(_list((current.get("tools") or {}).get("deny")), _list((nxt.get("tools") or {}).get("deny"))):
         out.append(f"tools.deny no longer refuses {t}")
 

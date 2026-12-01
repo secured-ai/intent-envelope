@@ -1,0 +1,34 @@
+{
+  "name": "a refund that names a charge worth more than the bound is denied on the established amount",
+  "spec_rule": 5,
+  "decided_by": "tools.facts",
+  "envelope_ref": "../valid/refund-desk-facts-0.2.json",
+  "call": {
+    "tool": "issue_refund",
+    "arguments": {
+      "charge_id": "ch_3QxL"
+    },
+    "data": [
+      "charges:refund"
+    ],
+    "facts": {
+      "amount_usd": 1200,
+      "currency": "usd",
+      "charge_owned_by_customer": true
+    },
+    "context": {
+      "amount_usd": 1200
+    }
+  },
+  "state": {
+    "now": "2026-12-01T12:00:00Z",
+    "tool_calls_made": 0,
+    "spend_usd": 0.0,
+    "recipients_contacted": 0
+  },
+  "note": "The call passes no amount, so max_amount_usd on the arguments has nothing to bound. The charge is worth 1200 dollars, and that is the fact the grant bounds.",
+  "expect": {
+    "result": "deny",
+    "rule": "tools.facts"
+  }
+}

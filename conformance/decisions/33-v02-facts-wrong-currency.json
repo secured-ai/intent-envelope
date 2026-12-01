@@ -1,0 +1,31 @@
+{
+  "name": "a charge in another currency is denied on the pinned fact",
+  "spec_rule": 5,
+  "decided_by": "tools.facts",
+  "envelope_ref": "../valid/refund-desk-facts-0.2.json",
+  "call": {
+    "tool": "issue_refund",
+    "arguments": {
+      "charge_id": "ch_3QxL"
+    },
+    "data": [
+      "charges:refund"
+    ],
+    "facts": {
+      "amount_usd": 180,
+      "currency": "eur",
+      "charge_owned_by_customer": true
+    }
+  },
+  "state": {
+    "now": "2026-12-01T12:00:00Z",
+    "tool_calls_made": 0,
+    "spend_usd": 0.0,
+    "recipients_contacted": 0
+  },
+  "note": "A bound in dollars says nothing about a charge in euros unless a rate was established, so the grant pins the currency.",
+  "expect": {
+    "result": "deny",
+    "rule": "tools.facts"
+  }
+}

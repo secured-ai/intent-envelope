@@ -1,0 +1,32 @@
+{
+  "name": "argument constraints are still checked, and first",
+  "spec_rule": 5,
+  "decided_by": "tools.constraints",
+  "envelope_ref": "../valid/refund-desk-facts-0.2.json",
+  "call": {
+    "tool": "issue_refund",
+    "arguments": {
+      "charge_id": "ch_3QxL",
+      "max_amount_usd": 900
+    },
+    "data": [
+      "charges:refund"
+    ],
+    "facts": {
+      "amount_usd": 90,
+      "currency": "usd",
+      "charge_owned_by_customer": true
+    }
+  },
+  "state": {
+    "now": "2026-12-01T12:00:00Z",
+    "tool_calls_made": 0,
+    "spend_usd": 0.0,
+    "recipients_contacted": 0
+  },
+  "note": "Facts add a bound; they remove none. An argument outside its constraint is denied as before.",
+  "expect": {
+    "result": "deny",
+    "rule": "tools.constraints"
+  }
+}
