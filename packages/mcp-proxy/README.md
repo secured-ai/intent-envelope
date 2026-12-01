@@ -126,7 +126,7 @@ Once running, a tool the server exposes that its manifest did not declare is hid
 `tools/list` and refused on `tools/call` with rule `components`, even if the envelope
 grants it. A server that grew a tool after it was admitted does not get to use it.
 
-Admission needs `intent-envelope` 0.3 or newer installed beside the proxy.
+Admission needs `intent-envelope` 0.2.1 or newer installed beside the proxy.
 
 ## Escalations that wait for a person
 
