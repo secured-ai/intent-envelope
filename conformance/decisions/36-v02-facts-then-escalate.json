@@ -1,0 +1,34 @@
+{
+  "name": "inside the bounds and above the escalation threshold escalates",
+  "spec_rule": 12,
+  "decided_by": "escalate",
+  "envelope_ref": "../valid/refund-desk-facts-0.2.json",
+  "call": {
+    "tool": "issue_refund",
+    "arguments": {
+      "charge_id": "ch_3QxL"
+    },
+    "data": [
+      "charges:refund"
+    ],
+    "facts": {
+      "amount_usd": 350,
+      "currency": "usd",
+      "charge_owned_by_customer": true
+    },
+    "context": {
+      "amount_usd": 350
+    }
+  },
+  "state": {
+    "now": "2026-12-01T12:00:00Z",
+    "tool_calls_made": 0,
+    "spend_usd": 0.0,
+    "recipients_contacted": 0
+  },
+  "note": "Fact bounds deny before escalation is considered, so a person is only asked about a refund the envelope permits.",
+  "expect": {
+    "result": "escalate",
+    "rule": "escalate"
+  }
+}

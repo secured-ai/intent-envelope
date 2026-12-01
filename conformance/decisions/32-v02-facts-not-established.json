@@ -1,0 +1,26 @@
+{
+  "name": "a bounded fact nobody established is a deny, not unbounded",
+  "spec_rule": 5,
+  "decided_by": "tools.facts",
+  "envelope_ref": "../valid/refund-desk-facts-0.2.json",
+  "call": {
+    "tool": "issue_refund",
+    "arguments": {
+      "charge_id": "ch_3QxL"
+    },
+    "data": [
+      "charges:refund"
+    ]
+  },
+  "state": {
+    "now": "2026-12-01T12:00:00Z",
+    "tool_calls_made": 0,
+    "spend_usd": 0.0,
+    "recipients_contacted": 0
+  },
+  "note": "An argument the call omits is unbounded. A fact the grant bounds and the enforcement point could not establish is the opposite: nothing shows the call is inside the bound.",
+  "expect": {
+    "result": "deny",
+    "rule": "tools.facts"
+  }
+}

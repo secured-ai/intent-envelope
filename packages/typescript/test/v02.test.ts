@@ -120,3 +120,48 @@ test('the egress baseline pack: its example validates, and metadata and internal
   }
   assert.equal(evaluate(env, { tool: 'fetch_url', egress: ['help.example.com'], credential: cred }, state).result, 'allow');
 });
+
+// ----------------------------------------------------------------- tools.facts
+
+const FACTS_ENV = (): Envelope => read(join(ROOT, 'conformance/valid/refund-desk-facts-0.2.json'));
+
+test('fact bounds read only established facts, never arguments of the same name', () => {
+  const d = evaluate(FACTS_ENV(), {
+    tool: 'issue_refund',
+    arguments: { charge_id: 'ch_1', amount_usd: 50, currency: 'usd', charge_owned_by_customer: true },
+    data: ['charges:refund'],
+  }, { now: '2026-12-01T12:00:00Z' });
+  assert.equal(d.result, 'deny');
+  assert.equal(d.rule, 'tools.facts');
+  assert.match(d.detail, /amount_usd was not established/);
+});
+
+test('a fact bound needs a number for a range, and the exact type for a pin', () => {
+  const run = { now: '2026-12-01T12:00:00Z' };
+  const call = (facts: Record<string, unknown>) => ({ tool: 'issue_refund', arguments: { charge_id: 'ch_1' }, data: ['charges:refund'], facts });
+  for (const amount of ['120', NaN, Infinity]) {
+    const d = evaluate(FACTS_ENV(), call({ amount_usd: amount, currency: 'usd', charge_owned_by_customer: true }), run);
+    assert.equal(d.rule, 'tools.facts', String(amount));
+  }
+  assert.equal(evaluate(FACTS_ENV(), call({ amount_usd: 10, currency: 'usd', charge_owned_by_customer: 1 }), run).rule, 'tools.facts');
+  const atBound = { ...call({ amount_usd: 500, currency: 'usd', charge_owned_by_customer: true }), context: { amount_usd: 500 } };
+  assert.equal(evaluate(FACTS_ENV(), atBound, run).result, 'escalate');
+});
+
+test('widening lists a loosened or removed fact bound, and not a tightened one', () => {
+  const cur = FACTS_ENV();
+  const next = (facts: Record<string, unknown> | undefined) => {
+    const e = structuredClone(cur);
+    e.tools.allow[1].facts = facts as never;
+    return e;
+  };
+  assert.deepEqual(widening(cur, next({ amount_usd: { max: 900 }, currency: 'usd', charge_owned_by_customer: true })),
+    ['issue_refund established amount_usd may rise from 500 to 900']);
+  assert.deepEqual(widening(cur, next({ amount_usd: {}, currency: 'eur' })), [
+    'issue_refund established amount_usd may rise from 500 to unlimited',
+    'issue_refund currency changes from "usd" to "eur"',
+    'issue_refund loses its bound on the established charge_owned_by_customer',
+  ]);
+  assert.deepEqual(widening(cur, next({ amount_usd: { max: 100 }, currency: 'usd', charge_owned_by_customer: true })), []);
+  assert.ok(widening(cur, next(undefined)).length === 3);
+});

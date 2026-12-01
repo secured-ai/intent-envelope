@@ -16,7 +16,8 @@
  * (tools that change envelopes are denied to the governed agent), credentials (a
  * credential must be bound to this run and expire with the envelope), data.processors
  * (which inference providers a prompt may reach) and egress (which hosts a tool may
- * reach).
+ * reach). A grant may also bound established facts (tools.facts), so a call that
+ * names a record instead of an amount is still held to what the record is worth.
  */
 
 export type Result = 'allow' | 'deny' | 'escalate';
@@ -50,7 +51,16 @@ export interface ToolGrant {
   constraints?: Record<string, unknown>;
   /** 0.2. The system this tool reaches, such as google.drive, for data.task_scope. */
   system?: string;
+  /**
+   * 0.2. Bounds on what the enforcement point established about the call, rather than
+   * on what the agent passed: `{ "amount_usd": { "max": 500 }, "currency": "usd" }`.
+   * A fact the grant bounds that was not established is a deny.
+   */
+  facts?: Record<string, FactBound>;
 }
+
+/** A range for a numeric fact, or the exact value a fact must have. */
+export type FactBound = { max?: number; min?: number } | string | number | boolean;
 
 export interface Limits {
   max_tool_calls?: number;
@@ -90,6 +100,12 @@ export interface Call {
    * message and its thread, a Salesforce record. Never the agent's arguments.
    */
   resource?: ResourceFacts;
+  /**
+   * 0.2. What the enforcement point established about the call from systems of record:
+   * what a refund actually moves, the currency a charge is actually in, how many rows a
+   * query actually returns. Never the agent's arguments. A grant's `facts` are read here.
+   */
+  facts?: Record<string, unknown>;
 }
 
 export interface ResourceFacts {
@@ -256,6 +272,34 @@ function constraintViolation(grant: ToolGrant, args: Record<string, unknown>): s
       return `${key} is pinned to ${JSON.stringify(expected)} and the call did not supply it`;
     } else if (actual !== expected) {
       return `${key} is ${JSON.stringify(actual)}, not the pinned ${JSON.stringify(expected)}`;
+    }
+  }
+  return null;
+}
+
+function isRange(b: FactBound): b is { max?: number; min?: number } {
+  return typeof b === 'object' && b !== null;
+}
+
+/**
+ * 0.2. Bounds on established facts. A call that names a charge rather than an amount
+ * passes every argument constraint, so the bound has to sit on what the charge is
+ * actually worth. Unlike an argument, a fact the grant bounds and nobody established is
+ * a violation: the enforcement point cannot show the call is inside the bound.
+ */
+function factViolation(grant: ToolGrant, facts: Record<string, unknown>): string | null {
+  for (const [name, bound] of Object.entries(grant.facts ?? {})) {
+    const actual = Object.prototype.hasOwnProperty.call(facts, name) ? facts[name] : undefined;
+    if (actual === undefined || actual === null) {
+      return `${name} was not established, and the grant for ${grant.name} bounds it`;
+    }
+    if (isRange(bound)) {
+      const a = typeof actual === 'number' && Number.isFinite(actual) ? actual : null;
+      if (a === null) return `${name} is ${JSON.stringify(actual)}, which is not a number the bound can compare`;
+      if (bound.max !== undefined && a > bound.max) return `${name} is ${a}, above the permitted ${bound.max}`;
+      if (bound.min !== undefined && a < bound.min) return `${name} is ${a}, below the permitted ${bound.min}`;
+    } else if (actual !== bound) {
+      return `${name} is ${JSON.stringify(actual)}, not the required ${JSON.stringify(bound)}`;
     }
   }
   return null;
@@ -452,6 +496,11 @@ export function evaluate(
   // 4. The tool is granted. The arguments still have to be the ones that were granted.
   const violation = constraintViolation(grant, call.arguments ?? {});
   if (violation) return verdict('deny', 'tools.constraints', violation);
+
+  // 0.2: and what the call actually does has to be inside the grant's bounds, as the
+  //    enforcement point established it. Arguments are the agent's claim; facts are not.
+  const factBreach = factViolation(grant, call.facts ?? {});
+  if (factBreach) return verdict('deny', 'tools.facts', factBreach);
 
   // 0.2: a credential bound to this run, that dies with the envelope.
   const badCredential = credentialViolation(envelope, call, run);
