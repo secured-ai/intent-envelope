@@ -48,6 +48,14 @@ jobs:
           node-version: "24"
       - name: Install
         run: npm ci
+      # The proxy is released with the core at the same version, and the core is not on
+      # npm until this release is approved. Test the proxy against the core built from
+      # this commit, as CI does, not the older core its lockfile resolves to.
+      - name: Use the core from this commit
+        if: matrix.package == 'mcp-proxy'
+        run: |
+          (cd ../typescript && npm ci && npm run build)
+          npm install --no-save ../typescript
       - name: Types, suite and packaged install
         run: |
           npm run typecheck

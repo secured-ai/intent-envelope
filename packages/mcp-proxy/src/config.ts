@@ -135,11 +135,11 @@ export function parse(argv: string[], env: Record<string, string | undefined> = 
     } catch (error) {
       throw new ConfigError(`cannot read the component manifest at ${componentPath}: ${error instanceof Error ? error.message : String(error)}`);
     }
-    // Admission lives in the core package from 0.3. With an older core installed the
+    // Admission lives in the core package from 0.2.1. With an older core installed the
     // manifest cannot be checked, and an unchecked manifest is not an admission.
     const admit = (core as unknown as { admitComponent?: (e: Envelope, m: ComponentManifest) => { admitted: boolean; reasons: string[] } }).admitComponent;
     if (typeof admit !== 'function') {
-      throw new ConfigError('--component needs intent-envelope 0.3 or newer installed beside this proxy');
+      throw new ConfigError('--component needs intent-envelope 0.2.1 or newer installed beside this proxy');
     }
     const admission = admit(envelope, component);
     if (!admission.admitted) {

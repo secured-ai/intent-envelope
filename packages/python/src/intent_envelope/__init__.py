@@ -25,7 +25,7 @@ from .amend import Admission, AmendmentCheck, admit_component, canonical, check_
 from .evaluate import host_matches
 from .validate import ValidationError, load_schema, validate
 
-__version__ = "0.2.1"
+__version__ = "0.2.2"
 __all__ = [
     # envelopes
     "validate",
