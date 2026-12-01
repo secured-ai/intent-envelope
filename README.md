@@ -150,6 +150,60 @@ node packages/mcp-proxy/demo/poisoned-invoice.mjs
 Details and the honest list of what it does not do are in
 [`packages/mcp-proxy/README.md`](packages/mcp-proxy/README.md).
 
+## In an agent framework
+
+The Python package has an adapter for each of five frameworks. Each one decides every
+call with an `EnforcementPoint` at the place the framework runs a tool, with the
+arguments the tool will actually run with, and tells the agent why a refused call did not
+run. None of the frameworks is a dependency: an adapter imports its framework only when
+you use it.
+
+```python
+from intent_envelope import EnforcementPoint
+ep = EnforcementPoint(envelope)
+
+# LangGraph: every tool a ToolNode holds, sync or async
+from intent_envelope.adapters.langgraph import guard_tool_node
+node = ToolNode(tools, **guard_tool_node(ep))
+
+# CrewAI: at the tool itself, after any hook that might rewrite its input
+from intent_envelope.adapters.crewai import guard_tools
+agent = Agent(role="Refunds", goal="...", backstory="...", tools=guard_tools(ep, tools))
+
+# AutoGen (autogen-agentchat 0.4 and later): same name, description and schema
+from intent_envelope.adapters.autogen import guard_tools
+agent = AssistantAgent("refunds", model_client=client, tools=guard_tools(ep, tools))
+
+# OpenAI Agents SDK: a tool input guardrail on every function tool
+from intent_envelope.adapters.openai_agents import guard_tools
+agent = Agent(name="refunds", tools=guard_tools(ep, tools))
+
+# Claude Agent SDK: a PreToolUse hook covering built-in and MCP tools
+from intent_envelope.adapters.claude_agent_sdk import hooks
+options = ClaudeAgentOptions(hooks=hooks(ep))
+```
+
+What they hold to:
+
+- **A refused call never runs.** LangGraph gets an error `ToolMessage`, CrewAI and the
+  OpenAI Agents SDK return the reason as the tool's result, AutoGen raises, and the
+  Claude Agent SDK denies the call with the reason.
+- **An escalation is refused unless you can get an answer.** Pass `approve=`, a function
+  given the decision that returns `True` only once the named person approved (it may be
+  async). Anything else, including an exception, refuses.
+- **Parallel calls cannot overrun a limit.** LangGraph runs a node's calls in a thread
+  pool, so deciding a call and counting it against `max_tool_calls` is one locked step.
+- **What cannot be guarded is refused, not passed through.** The OpenAI SDK's hosted
+  tools run on OpenAI's side, so `guard_tools` refuses them.
+- **The Claude hook does not grant anything.** An allowed call gets no decision, so the
+  SDK's own permission checks still apply, and an error in the check denies.
+
+Two things to know. Tool names are the framework's: in the Claude Agent SDK an MCP tool
+is `mcp__<server>__<tool>`. And a hook that rewrites a tool's input after the check
+(another Claude `PreToolUse` hook returning `updatedInput`) means the call that runs is
+not the call that was checked, so do not pair the two. CI runs each adapter against the
+latest release of its framework.
+
 ## The examples
 
 Each one is drawn from an engagement published at https://securedai.org/case-studies,
